@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 
 from app.extensions import db
 from app.models import Note, Notebook, Tag, note_tag
+from app.services import agent_bridge
 from app.services.auth_service import login_required
 from app.services.api_utils import payload, text, ApiError
 from app.services.content_service import apply_content
@@ -133,6 +134,7 @@ def create_note(user):
 
     db.session.add(note)
     db.session.commit()
+    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict()), 201
 
 
@@ -174,6 +176,7 @@ def update_note(user, note_id):
         return jsonify(error=str(e)), 400
 
     db.session.commit()
+    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict())
 
 
@@ -186,6 +189,7 @@ def delete_note(user, note_id):
         return err
     note.is_deleted = True
     db.session.commit()
+    agent_bridge.remove_note_safe(note.id)
     return jsonify(message="已移入回收站")
 
 
@@ -200,6 +204,7 @@ def restore_note(user, note_id):
         return jsonify(message="笔记不在回收站中")
     note.is_deleted = False
     db.session.commit()
+    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict(with_content=False))
 
 

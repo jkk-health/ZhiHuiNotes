@@ -22,6 +22,10 @@ def app(tmp_path):
     flask_app = create_app(
         TESTING=True,
         SQLALCHEMY_DATABASE_URI=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
+        # 索引也放临时目录：避免测试写入 backend/agent_index.db，并隔离每个用例
+        AGENT_INDEX_PATH=(tmp_path / "agent.db").as_posix(),
+        EMBEDDING_API_KEY="",
+        DEEPSEEK_API_KEY="",
     )
     with flask_app.app_context():
         _db.create_all()

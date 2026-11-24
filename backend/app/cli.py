@@ -52,3 +52,24 @@ def register_cli(app):
             db.create_all()  # 万一有全新的表
             added = ensure_columns()
         click.echo(f"数据库升级完成，新增列：{', '.join(added) if added else '（无，已是最新）'}")
+
+    @app.cli.command("agent-reindex")
+    @click.option("--user-id", type=int, default=None, help="只重建该用户；缺省=全部用户")
+    def agent_reindex_command(user_id):
+        """重建知识 Agent 索引（配了 EMBEDDING_API_KEY 则顺带向量化）。"""
+        import app.models  # noqa: F401
+        from app.models import User
+        from app.services import agent_bridge
+
+        with current_app.app_context():
+            user_ids = [user_id] if user_id else [user.id for user in User.query.all()]
+            if not user_ids:
+                click.echo("没有用户，先注册账号或运行 seed.py。")
+                return
+            for uid in user_ids:
+                result = agent_bridge.reindex_user(uid)
+                click.echo(
+                    f"用户 {uid}: {result['notes']} 篇笔记 / {result['chunks']} 个切片"
+                    f" / 本次向量化 {result['embedded']} 条"
+                    f"（{'向量检索' if result['vectorized'] else '关键词检索'}）"
+                )
