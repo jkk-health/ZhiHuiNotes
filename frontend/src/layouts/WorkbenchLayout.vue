@@ -9,6 +9,7 @@ const router = useRouter()
 
 const navItems = [
   { to: '/notes', label: '笔记', icon: '📝' },
+  { to: '/agent', label: '知识问答', icon: '🧠' },
   { to: '/todos', label: '待办', icon: '✅' },
   { to: '/mindmaps', label: '思维导图', icon: '🗺️' },
   { to: '/bills', label: '记账', icon: '💰' },

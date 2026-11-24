@@ -14,6 +14,7 @@ const routes = [
     children: [
       { path: '', redirect: '/notes' },
       { path: 'notes', name: 'notes', component: () => import('../views/NotesView.vue') },
+      { path: 'agent', name: 'agent', component: () => import('../views/AgentView.vue') },
       { path: 'todos', name: 'todos', component: () => import('../views/TodosView.vue') },
       { path: 'mindmaps', name: 'mindmaps', component: () => import('../views/MindmapsView.vue') },
       { path: 'bills', name: 'bills', component: () => import('../views/BillsView.vue') },
