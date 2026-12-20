@@ -1,0 +1,19 @@
+{
+  "appId": "cn.zhihui.notes.personal",
+  "appName": "智汇笔记",
+  "loggingBehavior": "none",
+  "webDir": "dist-android",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#f3f8f5"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resizeOnFullScreen": true
+    }
+  }
+}

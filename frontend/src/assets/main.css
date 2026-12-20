@@ -10,8 +10,6 @@
   --zh-ink: #1f2933;
   --zh-ink-soft: #52606d;
   --zh-bg: #f5f7f8;
-  --zh-sidebar: #1f2933;
-  --zh-sidebar-hover: #323f4b;
   --zh-radius: 12px;
 
   /* 覆盖 Bootstrap 主色变量，按钮/链接/表单焦点随之变 */
@@ -57,26 +55,14 @@ body {
 }
 
 .zh-sidebar {
-  width: 224px;
-  flex: 0 0 224px;
-  background: var(--zh-sidebar);
-  color: #cbd2d9;
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
 }
 
 .zh-sidebar .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 18px 20px 14px;
-  color: #fff;
-  font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: 1px;
 }
 
 .zh-sidebar .brand-badge {
@@ -93,7 +79,6 @@ body {
 
 .zh-sidebar nav {
   flex: 1;
-  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -102,31 +87,13 @@ body {
 .zh-sidebar nav a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: #cbd2d9;
   text-decoration: none;
-  font-size: 0.95rem;
   transition: background 0.15s, color 0.15s;
 }
 
-.zh-sidebar nav a:hover {
-  background: var(--zh-sidebar-hover);
-  color: #fff;
-}
-
-.zh-sidebar nav a.router-link-active {
-  background: var(--zh-brand);
-  color: #fff;
-  font-weight: 600;
-}
-
 .zh-sidebar .side-foot {
-  padding: 14px 16px;
-  border-top: 1px solid #323f4b;
+  border-top: 1px solid var(--zh-line);
   font-size: 0.85rem;
-  color: #9aa5b1;
 }
 
 /* 主内容区（列表 + 编辑两栏由页面自行排布） */
@@ -170,14 +137,6 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--zh-bg);
-}
-
-/* ---------- 通用卡片 ---------- */
-.zh-card {
-  background: #fff;
-  border: 1px solid #e4e9eb;
-  border-radius: var(--zh-radius);
-  box-shadow: 0 1px 3px rgba(31, 41, 51, 0.06);
 }
 
 /* 列表项 */
@@ -342,13 +301,6 @@ body {
     overflow: visible;
   }
 
-  .zh-sidebar {
-    width: 100%;
-    flex: none;
-    height: auto;
-    position: static;
-  }
-
   .zh-sidebar nav {
     flex-direction: row;
     overflow-x: auto;
@@ -383,5 +335,34 @@ body {
   .zh-pane-editor {
     min-height: 50vh;
     overflow: visible;
+  }
+}
+
+/* 笔记批量管理：手机触控区域保持可点，选中状态与编辑状态区分。 */
+.zh-note-bulk-toolbar {
+  background: color-mix(in srgb, var(--zh-glass-strong) 78%, var(--zh-action));
+}
+
+.zh-note-item.selected {
+  background: var(--zh-action);
+  outline: 2px solid color-mix(in srgb, var(--zh-brand) 30%, transparent);
+  outline-offset: -2px;
+}
+
+.zh-note-item .form-check-input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .zh-note-bulk-toolbar .btn,
+  .zh-note-item .form-check-input {
+    min-height: 40px;
+  }
+
+  .zh-note-item {
+    min-height: 58px;
   }
 }

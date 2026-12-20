@@ -4,14 +4,16 @@ import { useRoute } from 'vue-router'
 import { api } from '../api'
 import AppDialog from '../components/AppDialog.vue'
 import MindmapEditor from '../components/MindmapEditor.vue'
+import PageHeading from '../components/PageHeading.vue'
 import { useUnsaved } from '../composables/useUnsaved'
 const route=useRoute(), rows=ref([]), selected=ref(null), error=ref(''), busy=ref(false), loading=ref(false), dialog=ref(null), preview=ref(null)
+const refreshWarning=ref('')
 const baseline=ref(''), snapshot=() => selected.value ? JSON.stringify([selected.value.title, selected.value.map_json]) : ''
 const dirty=computed(() => snapshot() !== baseline.value)
 const check=useUnsaved(dirty,dialog,save,() => {baseline.value=snapshot()})
 let sequence=0
 async function run(work) {error.value='';try {return await work()} catch(e) {error.value=e.message;return null}}
-async function load() {rows.value=await api.get('/api/mindmaps')}
+async function load() {rows.value=await api.get('/api/mindmaps'); refreshWarning.value=''}
 async function select(id) {
   if(selected.value?.id === id || busy.value || !(await check())) return
   const token=++sequence; loading.value=true
@@ -25,17 +27,19 @@ async function create() {
 }
 async function save() {
   if(!selected.value || busy.value || loading.value) return false
-  busy.value=true
+  busy.value=true; refreshWarning.value=''
   const data=JSON.parse(JSON.stringify({title:selected.value.title,map_json:selected.value.map_json}))
   const submitted=snapshot(), id=selected.value.id
-  const result=await run(async () => {
-    const value=id ? await api.put(`/api/mindmaps/${id}`,data) : await api.post('/api/mindmaps',data)
+  try {
+    const value=await run(() => id ? api.put(`/api/mindmaps/${id}`,data) : api.post('/api/mindmaps',data))
+    if(!value) return false
     if(snapshot() === submitted) selected.value=value
     else {selected.value.id=value.id; selected.value.source_note=value.source_note}
     baseline.value=JSON.stringify([value.title,value.map_json])
-    await load(); return !dirty.value
-  })
-  busy.value=false;return Boolean(result)
+    try { await load() }
+    catch(e) { refreshWarning.value='导图已保存，但列表未能刷新。'+e.message }
+    return !dirty.value
+  } finally { busy.value=false }
 }
 async function remove() {
   if(busy.value || loading.value || !selected.value?.id || !(await dialog.value.open({title:'删除导图',message:'删除此导图？来源笔记会保留。'}))) return
@@ -54,8 +58,9 @@ onMounted(() => run(async () => {await load(); if(route.query.id) await select(N
 </script>
 <template>
   <div class="zh-module mindmaps-page">
-    <div class="mindmaps-page-head"><div><h1 class="h4 mb-2">思维导图</h1><p class="text-muted mb-0 small">把笔记的层级变成清晰的思路。</p></div><button class="btn btn-primary btn-sm" @click="create">＋ 新建导图</button></div>
+    <PageHeading title="思维导图" caption="把笔记的层级变成清晰的思路。" icon="mindmap" tone="lilac"><button class="btn btn-primary btn-sm" @click="create">＋ 新建导图</button></PageHeading>
     <div v-if="error" class="alert alert-danger">{{ error }}</div><p v-if="loading" class="text-muted">正在打开导图…</p>
+    <div v-if="refreshWarning" class="alert alert-warning" role="status">{{ refreshWarning }}</div>
     <div class="mindmaps-layout">
       <aside class="zh-card mindmap-library">
         <div class="mindmap-library-head"><span>我的导图</span><span class="mindmap-library-count">{{ rows.length }}</span></div>

@@ -1,5 +1,6 @@
 """Canonical rich text, legacy Markdown and safe plain-text extraction."""
 import base64
+import re
 from html.parser import HTMLParser
 
 import markdown
@@ -48,14 +49,17 @@ def clean_html(value):
 
 
 class TextParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, mark_headings=False):
         super().__init__(convert_charrefs=True)
         self.parts, self.headings = [], []
         self.heading = None
+        self.mark_headings = mark_headings
 
     def handle_starttag(self, tag, attrs):
         if tag in {'p', 'br', 'div', 'li', 'pre'} or tag.startswith('h'):
             self.parts.append('\n')
+        if self.mark_headings and tag in {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}:
+            self.parts.append('#' * int(tag[1]) + ' ')
         if tag in {'h1', 'h2', 'h3'}:
             self.heading = [int(tag[1]), []]
 
@@ -66,6 +70,8 @@ class TextParser(HTMLParser):
                 self.headings.append((self.heading[0], text))
             self.heading = None
         if tag in {'p', 'div', 'li', 'pre', 'h1', 'h2', 'h3'}:
+            self.parts.append('\n')
+        elif self.mark_headings and tag in {'h4', 'h5', 'h6'}:
             self.parts.append('\n')
 
     def handle_data(self, data):
@@ -78,8 +84,8 @@ class TextParser(HTMLParser):
         return '\n'.join(line.strip() for line in ''.join(self.parts).splitlines() if line.strip())
 
 
-def parse_html(html):
-    parser = TextParser()
+def parse_html(html, mark_headings=False):
+    parser = TextParser(mark_headings)
     parser.feed(html)
     return parser
 
@@ -89,8 +95,8 @@ def note_html(note):
     return clean_html(html)
 
 
-def note_text(note):
-    return parse_html(note_html(note)).text
+def note_text(note, mark_headings=False):
+    return parse_html(note_html(note), mark_headings).text
 
 
 def apply_content(note, data):
@@ -103,3 +109,14 @@ def apply_content(note, data):
         # Legacy clients still send Markdown; invalidate an older rich-text copy.
         note.content_md = data['content_md']
         note.content_html = ''
+
+
+def note_preview(content_md, limit=100):
+    """Short plain-text excerpt, derived only for list responses."""
+    text = re.sub(r'!\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)', ' ', content_md)
+    text = re.sub(r'<[!/?a-zA-Z][^<>]*>|\[([^\]\n]+)\]\(https?://[^)\n]*\)', r' \1 ', text, flags=re.I)
+    text = re.sub(r'(?:https?://|www\.|data:)[^\s<>]+', ' ', text, flags=re.I)
+    text = re.sub(r'\[\[([^\]\n]+)\]\]', r'\1', text)
+    text = re.sub(r'^[ \t]*(?:(?:#{1,6}|>|[-+*]|[0-9]+\.)[ \t]+)+', '', text, flags=re.M)
+    text = re.sub(r'(\*\*|__|\*|_|\x60)([^\n*_\x60]+)\1', r'\2', text)
+    return ' '.join(text.split())[:limit]

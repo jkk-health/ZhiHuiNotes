@@ -9,6 +9,52 @@ const emit=defineEmits(['update:modelValue','error'])
 const host=ref(null), dialog=ref(null), zoom=ref(100), count=ref(0), selectedTopic=ref(''), expanded=ref(false)
 const palette=[['#0d7a6f','#e9f5f1'],['#556bb0','#eef1fb'],['#b57a35','#fbf2e5'],['#8764a5','#f4eef9'],['#288b9b','#e8f5f8'],['#b25c79','#fbedf2']]
 let instance, observer, last='', syncing=false, stopped=false, frame=0, autoFit=true, previousSize=''
+const touchPoints=new Map()
+let touchGesture=null,pinch=null,lastTap={id:null,time:0}
+function mouseEvent(type,point,target) {target?.dispatchEvent(new MouseEvent(type,{bubbles:true,clientX:point.x,clientY:point.y,button:0,buttons:type === 'mouseup' ? 0 : 1}))}
+function finishTouch(point) {
+  if(!touchGesture) return
+  mouseEvent('mouseup',point,touchGesture.target)
+  if(touchGesture.draggable) instance.enable_view_draggable()
+  touchGesture=null
+}
+function touchDown(event) {
+  if(event.pointerType !== 'touch' || !instance) return
+  event.preventDefault();host.value.setPointerCapture(event.pointerId)
+  const point={x:event.clientX,y:event.clientY};touchPoints.set(event.pointerId,point)
+  if(touchPoints.size === 1) {
+    const node=event.target.closest('jmnode[nodeid]'),target=node || host.value.querySelector('.jsmind-inner')
+    touchGesture={target,nodeId:node?.getAttribute('nodeid'),start:point,moved:false,draggable:instance.get_view_draggable()}
+    if(node) instance.disable_view_draggable();else instance.select_clear()
+    mouseEvent('mousedown',point,target);decorate()
+  } else if(touchPoints.size === 2) {
+    finishTouch([...touchPoints.values()][0])
+    const [a,b]=[...touchPoints.values()]
+    pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),scale:instance.view.zoom_current}
+  }
+}
+function touchMove(event) {
+  if(!touchPoints.has(event.pointerId) || !instance) return
+  event.preventDefault();const point={x:event.clientX,y:event.clientY};touchPoints.set(event.pointerId,point)
+  if(pinch && touchPoints.size === 2) {
+    const [a,b]=[...touchPoints.values()]
+    autoFit=false;setScale(Math.max(0.2,Math.min(2,pinch.scale*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch.distance))))
+  } else if(touchGesture) {
+    if(Math.hypot(point.x-touchGesture.start.x,point.y-touchGesture.start.y)>6) touchGesture.moved=true
+    mouseEvent('mousemove',point,touchGesture.target)
+  }
+}
+function touchUp(event) {
+  if(!touchPoints.has(event.pointerId) || !instance) return
+  const gesture=touchGesture,point={x:event.clientX,y:event.clientY}
+  finishTouch(point);touchPoints.delete(event.pointerId)
+  if(!touchPoints.size) pinch=null
+  if(event.type !== 'pointercancel' && gesture?.nodeId && !gesture.moved) {
+    const now=Date.now()
+    if(lastTap.id === gesture.nodeId && now-lastTap.time<350) {rename();lastTap={id:null,time:0}}
+    else lastTap={id:gesture.nodeId,time:now}
+  }
+}
 function appearance(node) {
   let branch=node, depth=0
   while(branch.parent) {depth++; if(branch.parent.isroot) break; branch=branch.parent}
@@ -120,7 +166,7 @@ function zoomWheel(event) {if(event.ctrlKey || event.metaKey) {event.preventDefa
 function centerRoot() {instance.scroll_node_to_center(instance.get_root())}
 function fold(collapse) {if(collapse) instance.collapse_all();else instance.expand_all();scheduleFit()}
 async function toggleExpanded() {expanded.value=!expanded.value;await nextTick();scheduleFit()}
-function escapeExpanded(event) {if(event.key === 'Escape' && expanded.value && !event.target.closest('.zh-dialog-mask')) toggleExpanded()}
+function escapeExpanded(event) {if(event.key === 'Escape' && expanded.value && !event.target?.closest?.('.zh-dialog-mask')) toggleExpanded()}
 watch(() => props.modelValue, value => {if(JSON.stringify(value) !== last) show(value)}, {deep:true,flush:'post'})
 onMounted(async () => {
   await nextTick();if(stopped) return
@@ -141,6 +187,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   stopped=true;observer?.disconnect();cancelAnimationFrame(frame)
+  touchPoints.clear();pinch=null;touchGesture=null
   window.removeEventListener('keydown',escapeExpanded);instance?.clear_event_listener()
   // jsMind has no dispose API. Its handlers are attached to the detached panel.
   // End a pending drag before removing that panel to clear plugin timers.
@@ -149,7 +196,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <div class="mind-editor" :class="{'mind-editor-expanded':expanded}">
+  <Teleport to="body" :disabled="!expanded"><div class="mind-editor" :class="{'mind-editor-expanded':expanded}">
     <div class="mind-toolbar">
       <div class="mind-tools" role="group" aria-label="节点编辑">
         <button class="btn btn-sm mind-add" @click="add()"><span aria-hidden="true">＋</span> 新增子节点</button>
@@ -167,7 +214,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="mind-canvas-wrap">
-      <div ref="host" class="zh-mindmap" aria-label="思维导图编辑区" @dblclick="editDoubleClick" @click="decorate" @wheel="zoomWheel"></div>
+      <div ref="host" class="zh-mindmap" aria-label="思维导图编辑区" @dblclick="editDoubleClick" @click="decorate" @wheel="zoomWheel" @pointerdown="touchDown" @pointermove="touchMove" @pointerup="touchUp" @pointercancel="touchUp"></div>
       <div class="mind-canvas-hint"><span class="mind-hint-dot"></span> 双击编辑 · 拖动节点调整层级</div>
       <div class="mind-navigation" role="group" aria-label="画布视图">
         <button aria-label="缩小" title="缩小" :disabled="zoom <= 20" @click="changeZoom(-0.1)">−</button>
@@ -180,7 +227,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="mind-status"><span>{{ count }} 个节点<span class="mind-status-separator">·</span>Ctrl + 滚轮缩放</span><span class="mind-selection">{{ selectedTopic ? '已选中：'+selectedTopic : '点击节点开始整理思路' }}</span></div>
     <AppDialog ref="dialog" />
-  </div>
+  </div></Teleport>
 </template>
 <style>
 .mind-editor { min-width:0; display:flex; flex-direction:column; }
@@ -194,7 +241,7 @@ onBeforeUnmount(() => {
 .mind-divider { width:1px; height:18px; background:#e0e7e5; margin:0 5px; flex-shrink:0; }
 .mind-expand { display:flex; align-items:center; padding:8px; }
 .mind-canvas-wrap { position:relative; flex:1; min-height:0; border:1px solid #dfe8e3; border-radius:12px; overflow:hidden; background:#f8faf8; }
-.zh-mindmap { height:clamp(420px,calc(100vh - 285px),680px); min-height:360px; overflow:hidden; background-image:radial-gradient(#dce6e0 0.8px,transparent 0.8px); background-size:20px 20px; }
+.zh-mindmap { height:clamp(420px,calc(100vh - 285px),680px); min-height:360px; overflow:hidden; touch-action:none; background-image:radial-gradient(#dce6e0 0.8px,transparent 0.8px); background-size:20px 20px; }
 .zh-mindmap .jsmind-inner { scrollbar-width:thin; scrollbar-color:#cddcd3 transparent; }
 /* Stable intrinsic width is necessary while jmnodes is initially empty.
    max-content + wrap mode prevents measuring a zero-width parent. */
@@ -216,7 +263,8 @@ onBeforeUnmount(() => {
 .mind-status { display:flex; justify-content:space-between; gap:14px; color:#8a9790; font-size:11px; padding:10px 2px 0; }
 .mind-status-separator { padding:0 10px; }
 .mind-selection { max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.mind-editor-expanded { position:fixed; inset:16px; z-index:1040; padding:20px; background:#fff; border:1px solid #dce7df; border-radius:16px; box-shadow:0 0 0 30px #20362dcc; }
+/* Above the notes assistant sheet (1060), below confirmation dialogs. */
+.mind-editor-expanded { position:fixed; inset:16px; z-index:1065; padding:20px; background:#fff; border:1px solid #dce7df; border-radius:16px; box-shadow:0 0 0 30px #20362dcc; }
 .mind-editor-expanded .zh-mindmap { height:100%; min-height:0; }
 @media (max-width:575px) {
   .mind-toolbar { gap:6px; }

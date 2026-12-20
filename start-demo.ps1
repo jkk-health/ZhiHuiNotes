@@ -1,4 +1,4 @@
-param([ValidateRange(1024, 65535)][int]$Port = 5000)
+﻿param([ValidateRange(1024, 65535)][int]$Port = 5000)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $taskPython = Join-Path $PSScriptRoot 'backend/.venv/Scripts/python.exe'
@@ -11,5 +11,9 @@ if (-not (Test-Path -LiteralPath 'backend/demo.db')) {
 $env:DATABASE_URL = 'sqlite:///' + ((Join-Path $PSScriptRoot 'backend/demo.db') -replace '\\','/')
 $env:FLASK_DEBUG = '0'
 Push-Location -LiteralPath backend
-try { & $taskPython -m flask --app wsgi run --host 127.0.0.1 --port $Port }
+try {
+    & $taskPython -m flask --app wsgi upgrade-db
+    if ($LASTEXITCODE -ne 0) { throw '数据库升级失败，未启动服务。' }
+    & $taskPython -m flask --app wsgi run --host 127.0.0.1 --port $Port
+}
 finally { Pop-Location }

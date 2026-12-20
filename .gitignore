@@ -30,3 +30,12 @@ frontend/test-results/
 
 # ---- 课程仓库不收录的文件 ----
 docs/evidence/git-authors.txt
+
+# ---- 交付包产物（不入库）----
+python-runtime/
+offline-wheels/
+deliverables/
+.impeccable/
+DESIGN.md
+PRODUCT.md
+MANIFEST.json

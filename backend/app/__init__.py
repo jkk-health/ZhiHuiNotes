@@ -57,9 +57,14 @@ def create_app(config_class=Config, **config_overrides):
     from app.blueprints.mindmaps import mindmaps_bp
     from app.blueprints.bills import bills_bp
     from app.blueprints.ai import ai_bp
+    from app.blueprints.study import study_bp
+    from app.blueprints.preferences import preferences_bp
+    from app.blueprints.templates import templates_bp
+    from app.blueprints.flashcards import flashcards_bp
+    from app.blueprints.dashboard import dashboard_bp
     from app.services.api_utils import ApiError
     from werkzeug.exceptions import HTTPException
-    for blueprint in (todos_bp, mindmaps_bp, bills_bp, ai_bp):
+    for blueprint in (todos_bp, mindmaps_bp, bills_bp, ai_bp, study_bp, preferences_bp, templates_bp, flashcards_bp, dashboard_bp):
         app.register_blueprint(blueprint, url_prefix="/api")
 
     @app.errorhandler(ApiError)

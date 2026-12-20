@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { setUser } from '../stores/auth'
+import AppMark from '../components/AppMark.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -49,7 +50,7 @@ async function onSubmit() {
   <div class="login-page d-flex align-items-center justify-content-center min-vh-100">
     <div class="zh-card login-card p-4 p-md-5">
       <div class="text-center mb-4">
-        <span class="brand-badge-lg">智</span>
+        <span class="brand-badge-lg"><AppMark /></span>
         <h1 class="h4 mt-3 mb-1">智汇笔记</h1>
         <p class="text-muted small mb-0">一处记录，多形态复用</p>
       </div>
@@ -84,6 +85,7 @@ async function onSubmit() {
             id="username"
             v-model.trim="form.username"
             type="text"
+            autocomplete="username"
             class="form-control"
             :class="{ 'is-invalid': validated && !form.username }"
             placeholder="请输入用户名"
@@ -98,6 +100,7 @@ async function onSubmit() {
             id="password"
             v-model="form.password"
             type="password"
+            :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
             class="form-control"
             :class="{ 'is-invalid': validated && !form.password }"
             placeholder="至少 6 位"
@@ -126,29 +129,29 @@ async function onSubmit() {
 
 <style scoped>
 .login-page {
-  background: linear-gradient(135deg, #e6f2f0 0%, #f5f7f8 60%);
+  background: transparent;
 }
 
 .login-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 430px;
 }
 
 .brand-badge-lg {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #0d7a6f, #35b8a9);
+  width: 84px;
+  height: 66px;
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 26px;
   font-weight: 700;
-  color: #fff;
+  color: var(--zh-brand);
 }
 
 /* 选项卡主色跟随主题 */
 .nav-pills .nav-link.active {
-  background-color: var(--zh-brand);
+  background-color: #fff;
+  color: var(--zh-brand-dark);
 }
 </style>

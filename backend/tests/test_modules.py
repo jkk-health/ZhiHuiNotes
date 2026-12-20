@@ -210,6 +210,39 @@ def test_ai_valid_remote(app,user_client,monkeypatch,kind,result):
     answer=user_client.post('/api/ai/'+kind,json={'note_id':value['id']}).get_json()
     assert answer['engine'] == 'api' and answer[kind] == result
     assert '<h1>' not in seen[0]['json']['messages'][1]['content']
+    assert seen[0]['json']['max_tokens'] == 400
+
+
+def test_ai_mindmap_remote_preview_and_title_alignment(app,user_client,monkeypatch):
+    app.config['DEEPSEEK_API_KEY']='fake-test-key'
+    value=note(user_client, '<h1>Flask</h1><h2>接口</h2><p>测试。</p>')
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            import json
+            return {'choices':[{'message':{'content':json.dumps({'map_json':{
+                'format':'node_tree','data':{'id':'root','topic':'模型主题','children':[
+                    {'id':'child','topic':'接口测试','children':[]}
+                ]}}},ensure_ascii=False)}}]}
+    seen=[]
+    def post(*args,**kwargs): seen.append(kwargs);return Response()
+    monkeypatch.setattr(ai_service.requests,'post',post)
+    answer=user_client.post('/api/ai/mindmap',json={'note_id':value['id']}).get_json()
+    assert answer['engine'] == 'api'
+    assert answer['map_json']['data']['topic'] == value['title']
+    assert answer['map_json']['data']['children'][0]['topic'] == '接口测试'
+    assert seen[0]['json']['response_format'] == {'type':'json_object'}
+    assert seen[0]['json']['max_tokens'] == 1200
+
+
+def test_ai_mindmap_local_fallback_uses_heading_generator(user_client):
+    value=note(user_client, '<h1>一级</h1><h2>二级</h2>')
+    answer=user_client.post('/api/ai/mindmap',json={'note_id':value['id']}).get_json()
+    assert answer['engine'] == 'local'
+    assert answer['map_json']['data']['topic'] == value['title']
+    first = answer['map_json']['data']['children'][0]
+    assert first['topic'] == '一级'
+    assert [child['topic'] for child in first['children']] == ['二级']
 
 
 @pytest.mark.parametrize('failure,reason',[(requests.Timeout(),'timeout'),(requests.ConnectionError(),'api_error'),(requests.HTTPError(),'api_error'),(ValueError(),'invalid_response')])
@@ -222,6 +255,18 @@ def test_ai_remote_failure(app,user_client,monkeypatch,failure,reason):
     assert answer['engine'] == 'local' and answer['reason'] == reason
 
 
+def test_ai_auth_failure_is_explained(app,user_client,monkeypatch):
+    app.config['DEEPSEEK_API_KEY']='fake-test-key'
+    value=note(user_client)
+    response=requests.Response()
+    response.status_code=401
+    error=requests.HTTPError('unauthorized', response=response)
+    def fail(*args): raise error
+    monkeypatch.setattr(ai_service,'remote_result',fail)
+    answer=user_client.post('/api/ai/summary',json={'note_id':value['id']}).get_json()
+    assert answer['engine'] == 'local' and answer['reason'] == 'auth_error'
+
+
 def test_ai_hard_wait_budget(app,user_client,monkeypatch):
     app.config.update(DEEPSEEK_API_KEY='fake-test-key',AI_TIMEOUT_SECONDS=.02)
     value=note(user_client)
@@ -231,3 +276,16 @@ def test_ai_hard_wait_budget(app,user_client,monkeypatch):
     answer=user_client.post('/api/ai/summary',json={'note_id':value['id']}).get_json()
     assert time.monotonic()-start < .09
     assert answer['engine'] == 'local' and answer['reason'] == 'timeout'
+
+
+def test_ai_mindmap_local_fallback_uses_plain_paragraphs(user_client):
+    value = user_client.post('/api/notes', json={
+        'title': '复习安排',
+        'content_html': '<p>复习线性代数。</p><p>做三道实验题。</p>',
+    }).get_json()
+    result = user_client.post('/api/ai/mindmap', json={'note_id': value['id']}).get_json()
+    assert result['engine'] == 'local'
+    tree = result['map_json']
+    assert tree['data']['topic'] == '复习安排'
+    assert [node['topic'] for node in tree['data']['children']] == ['复习线性代数。', '做三道实验题。']
+    assert user_client.get('/api/mindmaps').get_json() == []

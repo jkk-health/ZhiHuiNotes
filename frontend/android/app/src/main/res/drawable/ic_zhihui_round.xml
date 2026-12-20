@@ -1,0 +1,1 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><shape android:shape="oval"><gradient android:angle="315" android:startColor="#FFFDF9" android:centerColor="#F0F8F3" android:endColor="#DDEEE3"/></shape></item><item android:drawable="@drawable/ic_zhihui_foreground"/></layer-list>

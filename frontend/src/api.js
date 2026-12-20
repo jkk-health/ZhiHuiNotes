@@ -1,5 +1,10 @@
-// 统一请求封装：同源自动带 Cookie，JSON 序列化，错误统一抛 Error
+import { isPersonal } from './personal/platform'
+// Web uses REST; the personal Android edition handles the same contract locally.
 async function request(path, { method = 'GET', body } = {}) {
+  if(isPersonal) {
+    const { personalService }=await import('./personal')
+    return personalService.request(path,{method,body})
+  }
   const res = await fetch(path, {
     method,
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,

@@ -1,4 +1,4 @@
-param([switch]$Offline, [string]$Python)
+﻿param([switch]$Offline, [string]$Python)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $taskCacheRoot = Join-Path $PSScriptRoot '.tools/cache'

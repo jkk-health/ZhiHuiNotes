@@ -1,25 +1,35 @@
 {
   "name": "zhihui-notes-frontend",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.6.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:android": "vite build --mode personal && cap sync android",
+    "dev:personal": "vite --mode personal --host 127.0.0.1 --port 5174",
+    "test:personal": "node --test tests/personal-service.test.js tests/personal-ai.test.js tests/study-domain.test.js tests/personal-preferences.test.js tests/school-import.test.js",
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@capacitor/android": "7.6.9",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/core": "7.6.9",
+    "@capacitor/keyboard": "7.0.6",
     "bootstrap": "^5.3.3",
     "dompurify": "^3.4.16",
     "echarts": "6.1.0",
     "jsmind": "0.9.1",
     "marked": "^18.0.14",
     "quill": "2.0.2",
+    "ts-fsrs": "5.4.2",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "vue-router": "^4.5.0",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@capacitor/cli": "7.6.9",
     "@playwright/test": "1.56.1",
     "@vitejs/plugin-vue": "^5.2.1",
     "vite": "^6.0.7"

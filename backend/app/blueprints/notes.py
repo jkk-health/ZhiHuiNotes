@@ -5,11 +5,11 @@
 from flask import Blueprint, jsonify, request
 
 from app.extensions import db
-from app.models import Note, Notebook, Tag, note_tag
-from app.services import agent_bridge
+from app.models import Note, NoteRevision, Notebook, Tag, note_tag
+from app.services import note_graph, note_revisions
 from app.services.auth_service import login_required
 from app.services.api_utils import payload, text, ApiError
-from app.services.content_service import apply_content
+from app.services.content_service import apply_content, note_preview
 
 notes_bp = Blueprint("notes", __name__)
 
@@ -93,12 +93,22 @@ def _filter_notes_query(user_id: int, query_params):
 
 # ---------------------------------------------------------------- 笔记 CRUD --
 
+def _note_list(user_id):
+    include = request.args.get("include_preview") == "1"
+    rows = []
+    for note in _filter_notes_query(user_id, request.args).all():
+        row = note.to_dict(with_content=False)
+        if include and (preview := note_preview(note.content_md)):
+            row["preview"] = preview
+        rows.append(row)
+    return jsonify(rows)
+
+
 @notes_bp.get("/notes")
 @login_required
 def list_notes(user):
     """笔记列表；trash=1 看回收站。可按 notebook_id/tag 过滤。"""
-    notes = _filter_notes_query(user.id, request.args).all()
-    return jsonify([n.to_dict(with_content=False) for n in notes])
+    return _note_list(user.id)
 
 
 @notes_bp.get("/notes/search")
@@ -108,8 +118,7 @@ def search_notes(user):
     q = (request.args.get("q") or "").strip()
     if not q:
         return jsonify(error="缺少搜索关键词 q"), 400
-    notes = _filter_notes_query(user.id, request.args).all()
-    return jsonify([n.to_dict(with_content=False) for n in notes])
+    return _note_list(user.id)
 
 
 @notes_bp.post("/notes")
@@ -134,7 +143,6 @@ def create_note(user):
 
     db.session.add(note)
     db.session.commit()
-    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict()), 201
 
 
@@ -152,13 +160,17 @@ def get_note(user, note_id):
 @notes_bp.put("/notes/<int:note_id>")
 @login_required
 def update_note(user, note_id):
+    data = payload()
+    tracks_history = any(key in data for key in ('title', 'content_html', 'content_md', 'tags'))
+    if tracks_history:
+        note_revisions.start_write()
     note, err = _note_or_404(user.id, note_id)
     if err:
         return err
 
     if note.is_deleted:
         return jsonify(error='笔记在回收站中'), 404
-    data = payload()
+    previous = note_revisions.snapshot(note) if tracks_history else None
     if "title" in data:
         note.title = text(data['title'], '标题')
     if "is_top" in data:  # 置顶（T1.4）
@@ -175,8 +187,9 @@ def update_note(user, note_id):
         db.session.rollback()
         return jsonify(error=str(e)), 400
 
+    if tracks_history:
+        note_revisions.remember(note, previous)
     db.session.commit()
-    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict())
 
 
@@ -189,7 +202,6 @@ def delete_note(user, note_id):
         return err
     note.is_deleted = True
     db.session.commit()
-    agent_bridge.remove_note_safe(note.id)
     return jsonify(message="已移入回收站")
 
 
@@ -204,7 +216,6 @@ def restore_note(user, note_id):
         return jsonify(message="笔记不在回收站中")
     note.is_deleted = False
     db.session.commit()
-    agent_bridge.index_note_safe(note)
     return jsonify(note.to_dict(with_content=False))
 
 
@@ -214,6 +225,7 @@ def restore_note(user, note_id):
 @login_required
 def replace_tags(user, note_id):
     """整体替换笔记标签：{ "tags": ["算法", "期末复习"] }。"""
+    note_revisions.start_write()
     note, err = _note_or_404(user.id, note_id)
     if err:
         return err
@@ -222,10 +234,81 @@ def replace_tags(user, note_id):
     data = payload()
     if not isinstance(data.get("tags", []), list):
         return jsonify(error="tags 必须是字符串数组"), 400
+    previous = note_revisions.snapshot(note)
     try:
         _set_tags(user.id, note, data.get("tags", []))
     except ValueError as e:
         db.session.rollback()
         return jsonify(error=str(e)), 400
+    note_revisions.remember(note, previous)
     db.session.commit()
     return jsonify(note.to_dict(with_content=False))
+
+
+def _revision_note(user_id, note_id):
+    note = Note.query.filter_by(id=note_id, user_id=user_id, is_deleted=False).first()
+    if note is None:
+        raise ApiError('笔记不存在或已移入回收站', 404)
+    return note
+
+
+def _revision(note, revision_id):
+    revision = note_revisions.rows(note).filter_by(id=revision_id).first()
+    if revision is None:
+        raise ApiError('版本不存在', 404)
+    return revision
+
+
+@notes_bp.get('/notes/graph')
+@login_required
+def graph(user):
+    return jsonify(note_graph.graph(user.id))
+
+
+@notes_bp.get('/notes/<int:note_id>/backlinks')
+@login_required
+def backlinks(user, note_id):
+    notes = note_graph.active_notes(user.id)
+    if not any(note.id == note_id for note in notes):
+        raise ApiError('笔记不存在或已移入回收站', 404)
+    return jsonify(note_graph.backlinks(note_id, notes))
+
+
+@notes_bp.get('/notes/<int:note_id>/revisions')
+@login_required
+def revisions(user, note_id):
+    note = _revision_note(user.id, note_id)
+    rows = note_revisions.rows(note).with_entities(
+        NoteRevision.id, NoteRevision.note_id, NoteRevision.title, NoteRevision.char_count, NoteRevision.created_at,
+    ).order_by(NoteRevision.id.desc())
+    return jsonify([{'id': row.id, 'note_id': row.note_id, 'title': row.title,
+                     'char_count': row.char_count, 'created_at': row.created_at.isoformat()} for row in rows])
+
+
+@notes_bp.get('/notes/<int:note_id>/revisions/<int:revision_id>')
+@login_required
+def get_revision(user, note_id, revision_id):
+    return jsonify(_revision(_revision_note(user.id, note_id), revision_id).serialize())
+
+
+@notes_bp.post('/notes/<int:note_id>/revisions/<int:revision_id>/restore')
+@login_required
+def restore_revision(user, note_id, revision_id):
+    note_revisions.start_write()
+    note = _revision_note(user.id, note_id)
+    revision = _revision(note, revision_id)
+    previous = note_revisions.snapshot(note)
+    note.title, note.content_html, note.content_md = revision.title, revision.content_html, revision.content_md
+    _set_tags(user.id, note, revision.tags_json)
+    note_revisions.remember(note, previous)
+    db.session.commit()
+    return jsonify(note.to_dict())
+
+
+@notes_bp.delete('/notes/<int:note_id>/revisions/<int:revision_id>')
+@login_required
+def delete_revision(user, note_id, revision_id):
+    note_revisions.start_write()
+    db.session.delete(_revision(_revision_note(user.id, note_id), revision_id))
+    db.session.commit()
+    return jsonify(message='已删除')

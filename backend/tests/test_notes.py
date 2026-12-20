@@ -83,3 +83,22 @@ def test_note_isolation_between_users(user_client, client):
     client.post("/api/auth/register", json={"username": "stu2", "password": "abc123456"})
     assert client.get(f"/api/notes/{note_id}").status_code == 404
     assert client.put(f"/api/notes/{note_id}", json={"title": "hack"}).status_code == 404
+
+
+def test_note_preview_contract(user_client):
+    from app.services.content_service import note_preview
+
+    text = "# 复习\n> **重点**\n- [[算法]]\n1. <b>例题</b>  __测试__ \t \x60示例\x60 *术语*"
+    media = "![图](data:image/png;base64,ABC) data:text/plain,123 https://example.org ![a](https://example.org/a(b))"
+    assert note_preview(text + " " + media) == "复习 重点 算法 例题 测试 示例 术语"
+    assert note_preview("😀" * 101) == "😀" * 100
+    _create(user_client, "样例正文", text)
+    _create(user_client, "样例图片", media)
+    for path in ("/api/notes?q=样例", "/api/notes/search?q=样例"):
+        assert all("preview" not in row for row in user_client.get(path).get_json())
+        rows = user_client.get(path + "&include_preview=1").get_json()
+        assert len(rows) == 2
+        assert all("content_md" not in row and "content_html" not in row for row in rows)
+        by_title = {row["title"]: row for row in rows}
+        assert by_title["样例正文"]["preview"] == "复习 重点 算法 例题 测试 示例 术语"
+        assert "preview" not in by_title["样例图片"]

@@ -1,59 +1,50 @@
-"""Package current sources, evidence and offline wheels without private data."""
-import hashlib
+"""Package the current Web and Android release, evidence and offline runtime."""
 import json
 import os
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
 
-ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = {'.git', '.venv', '.venv-original', '__pycache__', '.pytest_cache', 'node_modules', 'test-results', '.tools'}
+from package_common import OUTPUT, ROOT, allowed, release_payload, required_files, source_tree, version, write_archive
+
+
+def runtime_files():
+    runtime = Path(os.getenv('ZH_PYTHON_RUNTIME', str(ROOT / 'python-runtime')))
+    if not runtime.is_dir():
+        runtime = Path('D:/CodexDependencies/python/cpython-3.11.16-windows-x86_64-none')
+    if not (runtime / 'python.exe').is_file():
+        raise RuntimeError('缺少便携 Python 3.11，请设置 ZH_PYTHON_RUNTIME')
+    for folder, dirs, files in os.walk(runtime):
+        directory = Path(folder)
+        dirs[:] = [item for item in dirs if allowed(Path(item)) and not (directory / item).is_symlink()]
+        for item in files:
+            file = directory / item
+            path = file.relative_to(runtime)
+            if allowed(path) and not file.is_symlink():
+                yield 'python-runtime/' + path.as_posix(), file
 
 
 def package():
-    output = ROOT / 'release'
-    output.mkdir(exist_ok=True)
-    target = output / '智汇笔记-一键启动版.zip'
-    manifest = []
-    with ZipFile(target, 'w', ZIP_DEFLATED) as archive:
-        roots = [ROOT / n for n in ('backend', 'frontend', 'docs', 'deliverables', 'scripts')]
-        files = [p for root in roots for p in root.rglob('*') if p.is_file()]
-        files += [ROOT / n for n in ('README.md', '.gitignore', '.python-version', 'setup.ps1', 'start-demo.ps1', '一键启动.bat', '停止运行.bat', '一键启动说明.txt')]
-        wheel_root = ROOT / 'offline-wheels'
-        if not wheel_root.is_dir():
-            wheel_root = output / 'offline-wheels'
-        if not list(wheel_root.glob('*.whl')):
-            raise RuntimeError('缺少离线依赖 offline-wheels')
-        files += list(wheel_root.glob('*.whl'))
-        default_runtime = ROOT / 'python-runtime'
-        if not (default_runtime / 'python.exe').is_file():
-            default_runtime = Path('D:/CodexDependencies/python/cpython-3.11.16-windows-x86_64-none')
-        runtime = Path(os.getenv('ZH_PYTHON_RUNTIME', str(default_runtime)))
-        if not (runtime / 'python.exe').is_file():
-            raise RuntimeError('缺少便携 Python 3.11；请设置 ZH_PYTHON_RUNTIME')
-        runtime_files = [p for p in runtime.rglob('*') if p.is_file()]
-        for file in runtime_files:
-            relative = file.relative_to(runtime)
-            if '__pycache__' in relative.parts or file.suffix == '.pyc':
-                continue
-            name = 'python-runtime/' + relative.as_posix()
-            data = file.read_bytes()
-            archive.writestr('智汇笔记/' + name, data)
-            manifest.append({'path': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
-        for file in sorted(files):
-            relative = file.relative_to(ROOT)
-            if any(part in EXCLUDED or part.startswith('.venv-') for part in relative.parts):
-                continue
-            if file.name == '.env' or file.suffix in {'.db', '.pyc', '.log'} or any(file.name.endswith(suffix) for suffix in ('.db-journal', '.db-wal', '.db-shm')):
-                continue
-            name = str(relative).replace('\\', '/')
-            if name.startswith('release/offline-wheels/'):
-                name = name.removeprefix('release/')
-            data = file.read_bytes()
-            archive.writestr('智汇笔记/' + name, data)
-            manifest.append({'path': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
-        archive.writestr('智汇笔记/MANIFEST.json', json.dumps(manifest, ensure_ascii=False, indent=2))
-    (output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'{target}: {len(manifest)} files, {target.stat().st_size} bytes')
+    current = version()
+    target = OUTPUT / f'智汇笔记-完整交付包-{current}.zip'
+    files = list(release_payload(current))
+    files += list(required_files(('README.md', '.gitignore', '.python-version', 'setup.ps1', 'start-demo.ps1')))
+    for root in ('backend', 'frontend', 'docs', 'scripts', '界面调节面板'):
+        files.extend(source_tree(root))
+    # Archive the checked-in sample with a neutral name. Local .env files are never opened.
+    example = ROOT / 'backend/.env.example'
+    if not example.is_file():
+        example = ROOT / 'backend/env.example'
+    if example.is_file() and not example.is_symlink():
+        files.append(('backend/env.example', example))
+    for name in ('PRODUCT.md', 'DESIGN.md', '.impeccable/design.json',
+                 '.impeccable/review/glass-minimal-finish.md', '.impeccable/review/glass-minimal-documentation.md',
+                 'deliverables/智汇笔记-10分钟演示.mp4', 'deliverables/智汇笔记-总结-交付版.pptx',
+                 'deliverables/视频旁白与章节.json'):
+        file = ROOT / name
+        if file.is_file() and not file.is_symlink():
+            files.append((name, file))
+    files.extend(runtime_files())
+    manifest = write_archive(target, '智汇笔记', files)
+    (OUTPUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
 if __name__ == '__main__':

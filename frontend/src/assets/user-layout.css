@@ -1,0 +1,44 @@
+/* User export 2026-10-14, based on 1.5.0 at 390 × 820 CSS pixels.
+ * x/y are visual offsets; desktop has no exported changes.
+ * Semantic selectors keep the external preview inspector out of the App.
+ */
+@media (max-width: 767px) {
+  .zh-pane-editor > .zh-notes-empty {
+    height: 328.3px !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    translate: 0 36.9px;
+  }
+
+  .zh-todo-status {
+    width: 99.2px !important;
+    height: 37.7px !important;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  .zh-todo-filter-note {
+    width: 205.3px;
+    height: 26.6px;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    translate: 25.9px -0.7px;
+  }
+}
+
+/* Keep the exported sizes on small phones; put the explanation on its own row
+ * when its translated right edge would exceed the content width.
+ */
+@media (max-width: 359px) {
+  .zh-todo-filters { flex-wrap: wrap; }
+}

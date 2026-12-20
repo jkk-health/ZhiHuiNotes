@@ -1,0 +1,81 @@
+/* Complete seven-day, thirteen-period mobile overview. Desktop keeps zoom. */
+.study-week-more { display: none; }
+@media (max-width: 767px) {
+  .zh-workbench:has(.study-fit-week) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .zh-workbench.is-personal:has(.study-fit-week) { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important; }
+  .zh-main:has(.study-fit-week) { min-height: 0; overflow: hidden; }
+  .study-page.study-fit-week {
+    height: 100%; min-height: 0; display: flex; flex-direction: column;
+    padding: 0 2px 4px !important;
+  }
+  .study-fit-week > .study-heading,
+  .study-fit-week .study-section-heading,
+  .study-fit-week .study-zoom,
+  .study-fit-week .study-pending,
+  .study-fit-week .study-data-footer { display: none; }
+  .study-fit-week > .study-tabs { width: 100%; flex-shrink: 0; margin: 0 0 8px; }
+  .study-fit-week > .study-alert { padding: 4px 8px; margin-bottom: 4px !important; font-size: 11px; }
+  .study-fit-week > [role=tabpanel] {
+    width: 100%; min-height: 0; flex: 1; display: flex; flex-direction: column;
+  }
+  .study-fit-week .study-mode-row { flex-shrink: 0; gap: 4px; margin-bottom: 4px; }
+  .study-fit-week .study-mode-row > .study-muted { font-size: 10px; }
+  .study-fit-week .study-week-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .study-fit-week .study-week-toolbar { flex-shrink: 0; gap: 6px; margin: 0 0 4px; }
+  .study-fit-week .study-week-toolbar h3 { font-size: 15px; min-width: 58px; }
+  .study-fit-week .study-week-toolbar > .study-button { width: 38px; padding: 4px; }
+  .study-fit-week .study-week-scroll { flex: 1; min-height: 0; overflow: hidden; }
+  .study-fit-week .study-week-grid {
+    --study-zoom: 1 !important;
+    width: 100%; min-width: 0; height: 100%;
+    grid-template-columns: 28px repeat(7, minmax(0, 1fr));
+    grid-template-rows: 34px repeat(13, minmax(0, 1fr)) !important;
+  }
+  .study-fit-week .study-grid-day { font-size: 11px; padding: 3px 0; }
+  .study-fit-week .study-grid-day small { font-size: 9px; }
+  .study-fit-week .study-grid-period { padding: 2px 0 0; overflow: hidden; }
+  .study-fit-week .study-grid-period b { font-size: 10px; }
+  .study-fit-week .study-grid-period small { font-size: 8px; line-height: 1.1; }
+  .study-fit-week .study-grid-course { min-height: 0; padding: 3px 2px; line-height: 1.2; border-radius: 5px; }
+  .study-fit-week .study-grid-course b { font-size: 11px; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+  .study-fit-week .study-grid-course span { font-size: 9px; margin-top: 3px; overflow-wrap: anywhere; }
+  .study-fit-week .study-week-area > .study-muted { font-size: 10px; flex-shrink: 0; }
+  .study-week-more { display: block; position: relative; }
+  .study-week-more > summary {
+    display: flex; align-items: center; justify-content: center; min-height: 44px;
+    color: var(--study-brand); font-size: 12px; cursor: pointer; list-style: none;
+  }
+  .study-week-more > summary::-webkit-details-marker { display: none; }
+  .study-week-menu {
+    position: absolute; right: 0; top: 100%; z-index: 5;
+    width: min(300px, calc(100vw - 32px)); max-height: 55dvh; overflow: auto;
+    display: flex; flex-direction: column; gap: 12px; padding: 16px;
+    background: var(--zh-solid); color: var(--study-ink); border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(36, 67, 53, .16);
+  }
+  .study-week-menu p { font-size: 12px; }
+  .study-week-menu h4 { font-size: 14px; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  .study-fit-week .study-grid-period small { display: none; }
+  .study-fit-week .study-grid-course b { -webkit-line-clamp: 2; }
+}
+@media (max-width: 767px) and (max-height: 500px) {
+  .zh-workbench:has(.study-fit-week) .zh-sidebar .brand { display: none; }
+  .study-fit-week > .study-tabs { margin-bottom: 2px !important; }
+  .study-fit-week .study-tabs button,
+  .study-fit-week .study-segment button,
+  .study-fit-week .study-week-toolbar > button,
+  .study-fit-week .study-week-more > summary { min-height: 28px !important; padding-block: 2px; }
+  .study-fit-week .study-mode-row > .study-muted { display: none; }
+  .study-fit-week .study-grid-period small,
+  .study-fit-week .study-grid-course span { display: none; }
+  .study-fit-week .study-grid-period { padding: 0; }
+  .study-fit-week .study-grid-period b { font-size: 8px; line-height: 1; }
+  .study-fit-week .study-grid-course { padding: 0 2px; margin-block: 0; }
+  .study-fit-week .study-grid-course b { font-size: 9px; -webkit-line-clamp: 2; }
+}

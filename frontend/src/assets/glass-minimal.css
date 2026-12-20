@@ -1,0 +1,128 @@
+/* Shared App/Web material refinement. Layout geometry stays with each view. */
+:root {
+  --zh-glass: rgba(255,255,255,.52);
+  --zh-glass-strong: rgba(255,255,255,.88);
+  --zh-glass-line: rgba(255,255,255,.78);
+  --zh-glass-rim: rgba(255,255,255,.82);
+  --zh-radius: 16px;
+  --zh-blur: 22px;
+  --zh-shadow: inset 0 1px 0 var(--zh-glass-rim), 0 8px 24px rgba(36,67,53,.055);
+  --zh-field: rgba(255,255,255,.62);
+  --zh-field-line: #82988c;
+}
+html[data-theme=light][data-background=mint] body {
+  background-image: radial-gradient(ellipse at 10% 20%,#dceee4,transparent 58%), radial-gradient(ellipse at 96% 90%,#e9f0ec,transparent 60%);
+}
+html[data-theme=dark] {
+  --zh-glass: rgba(31,49,39,.68);
+  --zh-glass-strong: rgba(34,53,43,.94);
+  --zh-glass-rim: rgba(169,211,186,.13);
+  --zh-shadow: inset 0 1px 0 var(--zh-glass-rim), 0 8px 24px rgba(0,8,3,.14);
+}
+html[data-theme=eye] {
+  --zh-glass: rgba(255,252,231,.76);
+  --zh-glass-strong: rgba(255,252,240,.95);
+  --zh-glass-rim: rgba(255,255,247,.86);
+}
+.zh-card, .zh-pane-list, .zh-workbench .zh-sidebar,
+.study-page .study-paper, .study-page .study-room-card {
+  border: 1px solid var(--zh-glass-line);
+  border-radius: var(--zh-radius);
+  background: var(--zh-glass);
+  box-shadow: var(--zh-shadow);
+  -webkit-backdrop-filter: blur(var(--zh-blur)) saturate(125%);
+  backdrop-filter: blur(var(--zh-blur)) saturate(125%);
+}
+.zh-card .zh-card {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.zh-heading-symbol { background: transparent; color: var(--zh-brand); }
+.zh-heading-symbol[data-tone] { background: transparent; }
+.btn-outline-secondary, .btn-outline-primary { --bs-btn-border-color: var(--zh-line); }
+.btn, .study-page .study-button, .form-control, .form-select,
+.study-page .study-field input, .study-page .study-field select,
+.study-page .study-field textarea { border-radius: 10px; }
+.form-control:focus, .form-select:focus { background-color: var(--zh-field); }
+.study-page .study-button { background: var(--zh-field); border-color: var(--zh-line); }
+.study-page .study-button-primary { background: var(--zh-action); border-color: transparent; }
+.study-page .study-tabs, .settings-tabs {
+  background: var(--zh-glass);
+  box-shadow: inset 0 1px 0 var(--zh-glass-rim);
+  border-radius: 12px;
+}
+.study-page .study-tabs button, .settings-tabs button { border-radius: 9px; }
+.study-page .study-tabs button[aria-selected=true] {
+  background: var(--zh-glass-strong);
+  box-shadow: none;
+}
+.zh-dialog, .study-page .study-modal {
+  border: 0;
+  border-radius: 18px;
+  background: var(--zh-glass-strong);
+  box-shadow: inset 0 1px 0 var(--zh-glass-rim), 0 18px 48px rgba(26,49,37,.13);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  backdrop-filter: blur(24px) saturate(120%);
+}
+.study-page .study-preferences label { background: transparent; border-color: var(--zh-line); }
+.study-page .study-preferences label.selected { background: var(--zh-brand-light); }
+.settings-choice { background: transparent; }
+.settings-group { border-color: var(--zh-line); }
+.zh-card, .study-page .study-paper {
+  transition: box-shadow 160ms var(--zh-ease);
+}
+.zh-card:focus-within, .study-page .study-paper:focus-within {
+  box-shadow: inset 0 1px 0 var(--zh-glass-rim), 0 10px 28px rgba(36,67,53,.085);
+}
+.zh-rich .ql-toolbar.ql-snow { background: var(--zh-glass); }
+.zh-rich .ql-container.ql-snow { background: var(--zh-glass-strong); }
+.mind-editor .mind-navigation {
+  border: 0;
+  background: var(--zh-glass-strong);
+  box-shadow: var(--zh-shadow);
+}
+html[data-effects=lite] .zh-card, html[data-effects=lite] .zh-pane-list,
+html[data-effects=lite] .study-page .study-paper,
+html[data-effects=lite] .study-page .study-room-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 var(--zh-glass-rim);
+  background: var(--zh-glass-strong);
+}
+@media (min-width:992px) {
+  html[data-effects=lite] .zh-sidebar { backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--zh-glass-strong); }
+}
+@media (max-width:991.98px) {
+  .zh-workbench .zh-sidebar { border:0; background: transparent; box-shadow: none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .zh-workbench .zh-sidebar .brand { background: var(--zh-glass); border:0; border-radius:16px; box-shadow:var(--zh-shadow); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+  .is-personal .zh-sidebar nav.zh-mobile-nav { border:0; border-radius:18px; background:var(--zh-glass-strong); box-shadow:var(--zh-shadow); -webkit-backdrop-filter:blur(22px) saturate(125%); backdrop-filter:blur(22px) saturate(125%); }
+  html[data-effects=lite] .zh-workbench .zh-sidebar .brand,
+  html[data-effects=lite] .is-personal .zh-sidebar nav.zh-mobile-nav { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--zh-glass-strong); }
+}
+@media (max-width:575px) {
+  .study-page .study-modal { border-radius:18px 18px 0 0; }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .zh-workbench .zh-sidebar, .zh-card, .zh-pane-list, .study-page .study-paper, .study-page .study-room-card { background:var(--zh-glass-strong); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .zh-card, .study-page .study-paper { transition:none; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root {
+    --zh-glass:var(--zh-solid)!important;
+    --zh-glass-strong:var(--zh-solid)!important;
+    --zh-field:var(--zh-solid)!important;
+    --zh-shadow:none!important;
+    --zh-blur:0px!important;
+  }
+  :where(.zh-card,.zh-pane-list,.zh-sidebar,.zh-sidebar .brand,
+    .zh-mobile-nav,.study-paper,.study-room-card,.zh-dialog,
+    .study-modal,.mind-navigation,.zh-dialog-mask,.study-modal-mask) {
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    box-shadow:none!important;
+  }
+}
