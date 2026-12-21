@@ -1,4 +1,5 @@
 <script setup>
+// 本页面负责笔记列表筛选、编辑保存和未保存改动保护。
 import { computed, inject, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
