@@ -1,4 +1,5 @@
 <script setup>
+// 看板展示今日课程、复习与待办焦点。
 import {computed,onMounted,ref,shallowRef} from 'vue'
 import {api} from '../api'
 import AppIcon from '../components/AppIcon.vue'
