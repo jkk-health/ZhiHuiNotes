@@ -1,4 +1,5 @@
 <script setup>
+// 复习卡片按记忆曲线排期。
 import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useRoute} from 'vue-router'
 import {api} from '../api'
