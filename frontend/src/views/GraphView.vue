@@ -1,4 +1,5 @@
 <script setup>
+// 知识图谱展示笔记之间的双链关系。
 import { onBeforeUnmount, onMounted, ref, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts/core'
