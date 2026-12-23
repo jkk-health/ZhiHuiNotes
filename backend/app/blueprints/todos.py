@@ -1,3 +1,4 @@
+# 待办查询按完成状态、截止日期升序返回（截止日期为空者置后）；逾期由前端按北京时间仅将昨日到期未完成项归入已逾期，截止日期为空不参与逾期判定。
 from flask import Blueprint, jsonify, request
 from app.extensions import db
 from app.models import Todo
