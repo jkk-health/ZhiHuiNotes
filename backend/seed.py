@@ -3,6 +3,7 @@
 Run python seed.py; an existing demo database requires explicit --reset.
 Personal app.db is rejected and is never reset by this script.
 """
+# 本脚本用于生成演示数据库中的示例数据。
 import random
 import argparse
 import json
