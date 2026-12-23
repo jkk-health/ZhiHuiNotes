@@ -1,4 +1,5 @@
 """记账表：type 收/支，amount 定点两位小数（Negative 由 Service 层校验拦截）。"""
+# id 为账目编号，user_id 为所属用户，type 为收支类型，category 为分类，amount 为金额，bill_date 为记账日期，remark 为备注，created_at 为创建时间。
 from datetime import datetime
 
 from app.extensions import db
