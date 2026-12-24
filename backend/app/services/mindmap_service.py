@@ -1,3 +1,4 @@
+# 根据笔记标题的层级关系构建思维导图结构。
 import json
 from app.services.api_utils import ApiError, text
 from app.services.content_service import note_html, parse_html
