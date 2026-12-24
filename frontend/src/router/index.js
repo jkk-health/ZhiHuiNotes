@@ -1,3 +1,4 @@
+// 路由守卫作用：未登录时跳转登录页并保留原访问路径
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth, fetchMe } from '../stores/auth'
 import { isPersonal } from '../personal/platform'
