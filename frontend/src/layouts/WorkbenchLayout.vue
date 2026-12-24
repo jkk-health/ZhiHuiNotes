@@ -1,4 +1,5 @@
 <script setup>
+// 工作台分为左侧导航、中间列表、右侧内容区
 // 三栏布局之「侧边导航列」：品牌 + 模块导航 + 用户信息（T1.1 接入真实登录态）
 import { RouterLink, useRouter, useRoute } from 'vue-router'
 import { provide, ref } from 'vue'
