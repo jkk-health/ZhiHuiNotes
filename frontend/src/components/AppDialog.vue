@@ -1,4 +1,5 @@
 <script setup>
+// 弹窗用于未保存提示等确认场景
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 const state = ref(null)
 const input = ref(null)
