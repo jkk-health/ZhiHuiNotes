@@ -34,11 +34,12 @@ def create_app(config_class=Config, **config_overrides):
         static_folder=str(DIST_DIR) if DIST_DIR.exists() else None,
         static_url_path="",
     )
+    # 先加载配置类，再用传入参数覆盖（覆盖项须在db.init_app前写入）
     app.config.from_object(config_class)
     if config_overrides:
         app.config.update(config_overrides)
 
-    # 扩展
+    # 扩展：初始化数据库（此刻按当前URI建engine）
     db.init_app(app)
 
     # 蓝图（统一挂在 /api 前缀下，只对外提供 REST 接口）
@@ -67,11 +68,13 @@ def create_app(config_class=Config, **config_overrides):
     for blueprint in (todos_bp, mindmaps_bp, bills_bp, ai_bp, study_bp, preferences_bp, templates_bp, flashcards_bp, dashboard_bp):
         app.register_blueprint(blueprint, url_prefix="/api")
 
+    # 业务异常：回滚当前会话并统一返回JSON
     @app.errorhandler(ApiError)
     def api_error(error):
         db.session.rollback()
         return jsonify(error=error.message), error.status
 
+    # /api下的HTTP异常返回JSON，其他路径沿用Flask默认错误页
     @app.errorhandler(HTTPException)
     def http_error(error):
         from flask import request
@@ -79,7 +82,7 @@ def create_app(config_class=Config, **config_overrides):
             return jsonify(error=error.description), error.code
         return error
 
-    # CLI 命令
+    # CLI命令：注册init-db、upgrade-db等自定义命令
     from app.cli import register_cli
 
     register_cli(app)
