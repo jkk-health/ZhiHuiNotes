@@ -1,3 +1,4 @@
+# 金额必须为正数，最多保留两位小数，超过 99999999.99 时拒绝保存。
 import calendar
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
