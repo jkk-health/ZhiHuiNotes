@@ -1,4 +1,5 @@
 <script setup>
+// 学习模块包含课表与教室查询。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api'
