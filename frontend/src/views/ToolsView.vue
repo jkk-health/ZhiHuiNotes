@@ -1,4 +1,5 @@
 <script setup>
+// 工具页汇总导图与记账入口。
 import { computed, onMounted, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../api'
